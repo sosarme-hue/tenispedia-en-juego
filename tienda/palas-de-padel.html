@@ -69,6 +69,7 @@ function pinta(){
   num.textContent=lista.length+(lista.length==1?' modelo':' modelos');mas.style.display=vis<lista.length?'':'none';
 }
 ['cq','cmarca','cedad','cniv','cord'].forEach(function(id){var el=document.getElementById(id);el.addEventListener(id=='cq'?'input':'change',filtra)});
+var U=new URLSearchParams(location.search);if(U.get('q'))document.getElementById('cq').value=U.get('q');if(U.get('marca'))sm.value=U.get('marca');if(U.get('edad'))document.getElementById('cedad').value=U.get('edad');if(U.get('nivel'))document.getElementById('cniv').value=U.get('nivel');
 mas.addEventListener('click',pinta);filtra();
 })();
 </script><p class="td-aviso">Los enlaces de compra de esta tienda son enlaces de afiliado (Smashinn y Brimley a través de Daisycon, y Amazon): si compras a través de ellos, Tenispedia puede recibir una comisión sin coste adicional para ti. En calidad de Afiliado de Amazon, Tenispedia obtiene ingresos por las compras adscritas que cumplen los requisitos aplicables. El precio y la disponibilidad los fija cada tienda en el momento de la compra.</p></div></main>
