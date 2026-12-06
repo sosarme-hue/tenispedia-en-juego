@@ -1,0 +1,2 @@
+/*menuwebs: «Mejores webs» en el menú de todas las páginas (añadido 2026-12-06) */
+(function(){var n=document.querySelector('nav.menu');if(!n||n.querySelector('a.m-mw'))return;var en=document.documentElement.lang==='en',a=document.createElement('a');a.href=en?'/en-curso/en/best-websites.html':'/en-curso/mejores-webs.html';a.textContent=en?'Best websites':'Mejores webs';a.className='m-mw';if(/(mejores-webs|best-websites)\.html$/.test(location.pathname))a.setAttribute('aria-current','page');n.insertBefore(a,n.querySelector('a.m-pd')||n.querySelector('a.m-ti'))})();
