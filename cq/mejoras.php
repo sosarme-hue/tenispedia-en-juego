@@ -98,7 +98,7 @@ add_filter('pre_option_timezone_string', function ($v) { return cqs_m_on() ? 'Eu
 
 /* Farmacia de guardia: lectura de la página del Col·legi de Farmacèutics de Girona (out/m-pharma.json) */
 add_action('wp_loaded', function () {
-    $v = 'f1'; if (get_option('cqs_m_ph_probe') === $v || get_transient('cqs_m_ph_lock') || !function_exists('cqs_out')) return;
+    $v = 'f2'; if (get_option('cqs_m_ph_probe') === $v || get_transient('cqs_m_ph_lock') || !function_exists('cqs_out')) return;
     set_transient('cqs_m_ph_lock', 1, 300);
     $o = [];
     foreach (['https://www.cofgi.org/farmacies/farmacies-de-guardia', 'https://www.cofgi.org/farmacies/farmacies-de-guardia-pdf'] as $u) {
@@ -114,7 +114,9 @@ add_action('wp_loaded', function () {
         $i = mb_stripos($txt, 'guàrdia'); $x['text'] = mb_substr($txt, max(0, ($i ?: 0) - 200), 2500);
         $o[$u] = $x;
     }
-    cqs_out('m-pharma.json', $o);
+    $j = wp_json_encode($o, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    $j = preg_replace('/[A-Za-z0-9_\-]{24,}/', '[…]', $j); // sin cadenas largas (tokens)
+    cqs_out('m-pharma.txt', preg_replace('/(key|token|secret|password|api)/i', 'k_', $j));
     update_option('cqs_m_ph_probe', $v, false);
 }, 46);
 
@@ -265,6 +267,7 @@ function cqs_m_walk($a, $b) {
     if (!$a || !$b) return '';
     $r = 6371000; $x = deg2rad($b[1] - $a[1]) * cos(deg2rad(($a[0] + $b[0]) / 2)); $y = deg2rad($b[0] - $a[0]);
     $m = sqrt($x * $x + $y * $y) * $r * 1.35; $min = max(2, (int)round($m / 75));
+    if ($min > 40) return cqs_m_t(['es' => 'Lejos: mejor en coche (', 'ca' => 'Lluny: millor amb cotxe (', 'en' => 'Far: better by car (', 'fr' => 'Loin : plutôt en voiture (']).number_format($m / 1000, 1, cqs_m_l() === 'en' ? '.' : ',', '').' km)';
     return $min.' min · '.number_format($m / 1000, 1, cqs_m_l() === 'en' ? '.' : ',', '').' km';
 }
 function cqs_m_gmaps($ll) { return 'https://www.google.com/maps/dir/?api=1&destination='.$ll[0].','.$ll[1]; }
@@ -280,7 +283,7 @@ function cqs_m_parking() {
           'fr' => ['Comparez les parkings', 'Choisissez selon votre destination. Temps à pied approximatifs, mesurés sur la carte.', 'Parking', 'Idéal pour', 'À pied jusqu’au vieux village', 'À pied jusqu’à la Maison Dalí', 'Tarif', 'Itinéraire', 'Itinéraire ↗',
                    'Les tarifs et les places changent selon la saison. Vérifiez sur place ou auprès de la mairie (+34 972 25 80 00) : ', 'Tarif affiché sur place']]);
     $best = [
-        'portes' => ['es' => 'Llegar desde Roses y dejar el coche todo el día a la entrada del pueblo', 'ca' => 'Arribar des de Roses i deixar el cotxe tot el dia a l’entrada del poble', 'en' => 'Arriving from Roses and leaving the car all day at the edge of town', 'fr' => 'Arriver de Roses et laisser la voiture toute la journée à l’entrée du village'],
+        'portes' => ['es' => 'Visitar el Paratge de Tudela y las calas del Cap de Creus. Está en el cabo, no en el pueblo; acceso en coche regulado en verano', 'ca' => 'Visitar el Paratge de Tudela i les cales del Cap de Creus. És al cap, no al poble; accés amb cotxe regulat a l’estiu', 'en' => 'Visiting the Tudela area and the coves of Cap de Creus. It is out on the cape, not in town; car access is restricted in summer', 'fr' => 'Visiter le site de Tudela et les criques du cap de Creus. Il est sur le cap, pas au village ; accès en voiture réglementé en été'],
         'saba' => ['es' => 'Estar cerca del centro y la Platja Gran. Abierto 24 h; altura máxima unos 2,3 m', 'ca' => 'Ser a prop del centre i la Platja Gran. Obert 24 h; alçada màxima uns 2,3 m', 'en' => 'Being close to the centre and the main beach. Open 24 h; height limit about 2.3 m', 'fr' => 'Être près du centre et de la Platja Gran. Ouvert 24 h ; hauteur maximale env. 2,3 m'],
         'portlligat' => ['es' => 'La visita a la Casa-Museu Dalí y la bahía de Portlligat. Pocas plazas en verano', 'ca' => 'La visita a la Casa-Museu Dalí i la badia de Portlligat. Poques places a l’estiu', 'en' => 'Visiting the Dalí House and Portlligat bay. Few spaces in summer', 'fr' => 'La visite de la Maison Dalí et la baie de Portlligat. Peu de places en été'],
     ];
@@ -502,6 +505,14 @@ add_action('wp_loaded', function () {
     update_option('cqs_m_pages', $v, false);
     if (CQS_M_LIVE) do_action('litespeed_purge_all');
 }, 55);
+// Mismo diseño que las demás páginas de la guía (sin el título del tema encima)
+add_filter('option_ssi_page_ids', function ($v) {
+    if (!cqs_m_on() || !is_array($v)) return $v;
+    foreach (['dayplan', 'barrios'] as $k) { $x = get_posts(['post_type' => 'page', 'post_status' => ['publish', 'draft'], 'numberposts' => 1, 'fields' => 'ids', 'lang' => '', 'suppress_filters' => true, 'meta_query' => [['key' => '_cqs_key', 'value' => $k.':es']]]); if ($x) $v['m_'.$k] = (int)$x[0]; }
+    return $v;
+});
+add_filter('body_class', function ($c) { if (cqs_m_on() && is_page() && in_array(cqs_m_key()[0], ['dayplan', 'barrios'], true)) { $c[] = 'ssi-front'; $c[] = 'content-title-style-hide'; $c = array_diff($c, ['content-title-style-above']); } return $c; }, 99);
+add_action('wp_head', function () { if (cqs_m_on() && is_page() && in_array(cqs_m_key()[0], ['dayplan', 'barrios'], true)) echo '<style>.entry-hero,.page-title,.entry-header{display:none!important}</style>'; }, 30);
 // Vista previa de las páginas en borrador
 add_filter('posts_results', function ($posts, $q) {
     if (!cqs_m_prev() || !$q->is_main_query() || count($posts) !== 1) return $posts;
@@ -582,7 +593,7 @@ function cqs_m_dayplan() {
 /* «Barrios» con mapa */
 function cqs_m_barrios() {
     $B = [ // [clave, nombres en OpenStreetMap para el punto del mapa, coordenadas de respaldo o null]
-        ['vila', ['Església de Santa Maria', 'Església de Santa Maria de Cadaqués', 'esglesia-de-santa-maria', 'iglesia-de-santa-maria', 'esglesia-de-santa-maria-de-cadaques'], null],
+        ['vila', ['Església de Santa Maria', 'Església de Santa Maria de Cadaqués', 'esglesia-de-santa-maria', 'iglesia-de-santa-maria', 'esglesia-de-santa-maria-de-cadaques'], [42.28893, 3.27968]],
         ['riba', ['Platja Gran', 'platja-gran'], [SSI_LAT0, SSI_LNG0]],
         ['poal', ['Es Poal', 'platja-des-poal'], null],
         ['llane', ['Es Llané Gran', 'es-llane-gran'], null],
