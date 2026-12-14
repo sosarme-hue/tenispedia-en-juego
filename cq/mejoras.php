@@ -75,6 +75,12 @@ add_action('wp_loaded', function () {
 function cqs_m_geo($names) {
     $osm = (array)get_option('cqs_m_osm', []);
     foreach ((array)$names as $n) foreach ($osm as $x) if ($x[2] !== '' && mb_strtolower($x[0]) === mb_strtolower($n)) return [(float)$x[2], (float)$x[3]];
+    // Si no, las coordenadas de la ficha del directorio con ese nombre o slug
+    foreach ((array)$names as $n) {
+        $p = get_posts(['post_type' => 'at_biz_dir', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'suppress_filters' => true, 'name' => sanitize_title($n)]);
+        if (!$p) $p = get_posts(['post_type' => 'at_biz_dir', 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids', 'suppress_filters' => true, 'title' => $n]);
+        if ($p) { $la = (float)get_post_meta($p[0], '_manual_lat', true); $ln = (float)get_post_meta($p[0], '_manual_lng', true); if ($la && $ln) return [$la, $ln]; }
+    }
     return null;
 }
 
@@ -86,6 +92,31 @@ add_action('init', function () {
 });
 add_action('cqs_m_midnight', function () { do_action('litespeed_purge_all'); });
 add_action('save_post_tribe_events', function () { do_action('litespeed_purge_all'); }, 99);
+
+/* La web estaba en UTC: hora de Madrid para la agenda, la caché de medianoche y la farmacia de guardia */
+add_filter('pre_option_timezone_string', function ($v) { return cqs_m_on() ? 'Europe/Madrid' : $v; });
+
+/* Farmacia de guardia: lectura de la página del Col·legi de Farmacèutics de Girona (out/m-pharma.json) */
+add_action('wp_loaded', function () {
+    $v = 'f1'; if (get_option('cqs_m_ph_probe') === $v || get_transient('cqs_m_ph_lock') || !function_exists('cqs_out')) return;
+    set_transient('cqs_m_ph_lock', 1, 300);
+    $o = [];
+    foreach (['https://www.cofgi.org/farmacies/farmacies-de-guardia', 'https://www.cofgi.org/farmacies/farmacies-de-guardia-pdf'] as $u) {
+        $r = wp_remote_get($u, ['timeout' => 25, 'user-agent' => 'Mozilla/5.0 (compatible; CadaquesSi/1.0; +https://cadaques.si)']);
+        if (is_wp_error($r)) { $o[$u] = $r->get_error_message(); continue; }
+        $b = wp_remote_retrieve_body($r); $x = ['code' => wp_remote_retrieve_response_code($r), 'len' => strlen($b)];
+        if (preg_match_all('#<form[^>]*>#i', $b, $m)) $x['forms'] = $m[0];
+        if (preg_match_all('#<(?:select|input)[^>]*name="([^"]+)"[^>]*>#i', $b, $m)) $x['fields'] = array_values(array_unique(array_filter($m[1], fn($n) => !preg_match('/token|csrf|form_build|form_id/i', $n))));
+        if (preg_match_all('#<option[^>]*value="([^"]*)"[^>]*>([^<]*(?:Cadaq|Roses|Port de la Selva|Llan)[^<]*)</option>#iu', $b, $m)) $x['opts'] = array_map(null, $m[1], $m[2]);
+        if (preg_match_all('#(?:https?:)?//[^"\'\s]*(?:guard|ajax|api)[^"\'\s]*|/[a-z0-9/_-]*(?:guard|ajax|api)[a-z0-9/_.?=&-]*#i', $b, $m)) $x['urls'] = array_slice(array_values(array_unique($m[0])), 0, 40);
+        if (preg_match_all('#href="([^"]+\.pdf[^"]*)"#i', $b, $m)) $x['pdfs'] = array_slice(array_values(array_unique($m[1])), 0, 40);
+        $txt = trim(preg_replace('/\s+/', ' ', wp_strip_all_tags(preg_replace('#<(script|style)[^>]*>.*?</\1>#si', '', $b))));
+        $i = mb_stripos($txt, 'guàrdia'); $x['text'] = mb_substr($txt, max(0, ($i ?: 0) - 200), 2500);
+        $o[$u] = $x;
+    }
+    cqs_out('m-pharma.json', $o);
+    update_option('cqs_m_ph_probe', $v, false);
+}, 46);
 
 /* ---------- 2. Título de la portada ---------- */
 add_filter('pre_get_document_title', function ($t) {
@@ -551,14 +582,14 @@ function cqs_m_dayplan() {
 /* «Barrios» con mapa */
 function cqs_m_barrios() {
     $B = [ // [clave, nombres en OpenStreetMap para el punto del mapa, coordenadas de respaldo o null]
-        ['vila', ['Església de Santa Maria', 'Església de Santa Maria de Cadaqués', 'Santa Maria'], null],
-        ['riba', ['Platja Gran', 'Platja Gran de Cadaqués'], [SSI_LAT0, SSI_LNG0]],
-        ['poal', ['Es Poal', 'Platja des Poal', 'Platja d\'Es Poal', 'Platja de Es Poal'], null],
-        ['llane', ['Es Llané Gran', 'Platja d\'Es Llané Gran', 'Es Llaner Gran', 'Platja des Llaner Gran', 'Platja del Llaner Gran'], null],
-        ['conca', ['Sa Conca', 'Platja de Sa Conca', 'Es Sortell'], null],
-        ['riera', ['Riera de Sant Vicenç'], null],
-        ['alguer', ['Port Alguer', 'Platja de Port Alguer'], null],
-        ['portlligat', ['Portlligat', 'Port Lligat', 'Platja de Portlligat'], null],
+        ['vila', ['Església de Santa Maria', 'Església de Santa Maria de Cadaqués', 'esglesia-de-santa-maria', 'iglesia-de-santa-maria', 'esglesia-de-santa-maria-de-cadaques'], null],
+        ['riba', ['Platja Gran', 'platja-gran'], [SSI_LAT0, SSI_LNG0]],
+        ['poal', ['Es Poal', 'platja-des-poal'], null],
+        ['llane', ['Es Llané Gran', 'es-llane-gran'], null],
+        ['conca', ['Sa Conca', 'sa-conca'], null],
+        ['riera', ['Parking Saba Riera Sant Vicenç Cadaqués', 'parking-saba-riera-sant-vicenc-cadaques'], null],
+        ['alguer', ['Port Alguer', 'platja-de-port-alguer', 'port-alguer'], null],
+        ['portlligat', ['Portlligat', 'platja-de-portlligat'], null],
     ];
     $X = [
      'es' => ['crumb' => 'Barrios', 'h1' => 'Barrios de Cadaqués', 'lead' => 'Cadaqués es pequeño, pero cada zona tiene su carácter: del casco antiguo en lo alto a la bahía de Portlligat. Así se reparte el pueblo.', 'map' => 'Mapa de los barrios', 'mapnote' => 'Puntos orientativos sobre OpenStreetMap. Pulsa un punto para leer sobre ese barrio.', 'walk' => 'A pie desde la Platja Gran', 'see' => 'Qué ver',
@@ -600,7 +631,7 @@ function cqs_m_barrios() {
     ];
     $x = cqs_m_t($X);
     $fixed = (array)get_option('cqs_m_bgeo', []); // coordenadas revisadas a mano (si las hay)
-    $beach = cqs_m_geo(['Platja Gran', 'Platja Gran de Cadaqués']) ?: [SSI_LAT0, SSI_LNG0];
+    $beach = cqs_m_geo(['Platja Gran', 'platja-gran']) ?: [SSI_LAT0, SSI_LNG0];
     $cards = ''; $pts = [];
     foreach ($B as [$k, $names, $fb]) {
         $ll = $fixed[$k] ?? (cqs_m_geo($names) ?: $fb); $b = $x['b'][$k];
