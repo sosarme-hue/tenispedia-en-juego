@@ -729,3 +729,20 @@ add_action('template_redirect', function () {
         return $h;
     });
 }, 5);
+
+/* ---------- 10. Ampliación del directorio (dic. 2026): nuevas fichas de Google en data/google.json ---------- */
+add_action('init', function () {
+    if (get_option('cqs_m_fichas') === 'g2' || wp_next_scheduled('cqs_m_fichas_run')) return;
+    wp_schedule_single_event(time() + 5, 'cqs_m_fichas_run');
+});
+add_action('cqs_m_fichas_run', function () {
+    if (get_option('cqs_m_fichas') === 'g2' || get_transient('cqs_m_fichas_lock') || !function_exists('cqs_step_fichas')) return;
+    set_transient('cqs_m_fichas_lock', 1, 600);
+    @set_time_limit(0); @ini_set('memory_limit', '512M');
+    if (!get_current_user_id()) wp_set_current_user(1);
+    try { $r = cqs_step_fichas(); $ok = true; } catch (Throwable $e) { $r = ['error' => $e->getMessage()]; $ok = false; }
+    if (function_exists('cqs_out')) cqs_out('m-fichas.json', ['at' => current_time('mysql'), 'r' => $r]);
+    if ($ok) update_option('cqs_m_fichas', 'g2', false);
+    delete_transient('cqs_m_fichas_lock');
+    do_action('litespeed_purge_all');
+});

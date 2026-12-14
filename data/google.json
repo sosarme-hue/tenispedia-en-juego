@@ -8447,5 +8447,328 @@
 "rating": 4.2,
 "votes": 21,
 "claimed": false
+},
+{
+"cid": "16163717825460612293",
+"title": "La Fresca",
+"cats": [
+"comer-y-beber",
+"cafes-y-desayunos"
+],
+"gcat": "Juice shop",
+"address": "Riba Nemesi Llorens, 3, 17488 Cadaqués, Girona",
+"phone": "+34621262529",
+"website": "",
+"lat": 42.2891364,
+"lng": 3.2790317,
+"rating": 4.6,
+"votes": 33,
+"claimed": true
+},
+{
+"cid": "5328915647853183965",
+"title": "Can Àngel",
+"cats": [
+"comer-y-beber",
+"restaurantes"
+],
+"gcat": "Restaurant",
+"address": "Avinguda Caritat Serinyana, s/n, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.289161299999996,
+"lng": 3.2782073,
+"rating": 4,
+"votes": 1,
+"claimed": false
+},
+{
+"cid": "16507656484930586594",
+"title": "Lluís Generó",
+"cats": [
+"comprar",
+"moda-y-complementos"
+],
+"gcat": "Clothing store",
+"address": "Carrer Unió, 7, 17488 Cadaqués, Girona",
+"phone": "+34872076771",
+"website": "https://www.lluisgenero.es/",
+"lat": 42.2889585,
+"lng": 3.2760675,
+"rating": 5,
+"votes": 5,
+"claimed": true
+},
+{
+"cid": "14804713326627115585",
+"title": "Llagut",
+"cats": [
+"comprar",
+"moda-y-complementos"
+],
+"gcat": "Women's clothing store",
+"address": "Riba Pitxot, s/n, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.2861097,
+"lng": 3.2764511,
+"rating": 5,
+"votes": 3,
+"claimed": false
+},
+{
+"cid": "7543347521875765168",
+"title": "Botiga oficial Dalí",
+"cats": [
+"comprar",
+"regalos-y-artesania"
+],
+"gcat": "Gift shop",
+"address": "Av. de Salvador Dalí, 33, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.294404899999996,
+"lng": 3.2860334,
+"rating": 0,
+"votes": 0,
+"claimed": false
+},
+{
+"cid": "1357631905089959062",
+"title": "Cap i Cua",
+"cats": [
+"comprar",
+"moda-y-complementos"
+],
+"gcat": "Clothing store",
+"address": "Carrer des Poal, 3, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.2887718,
+"lng": 3.2803769,
+"rating": 0,
+"votes": 0,
+"claimed": false
+},
+{
+"cid": "16967782403882807551",
+"title": "Porción Casera",
+"cats": [
+"comprar",
+"alimentacion"
+],
+"gcat": "Deli",
+"address": "Plaza Frederic Rahola, 7, 17488 Cadaqués, Girona",
+"phone": "+34670432984",
+"website": "",
+"lat": 42.2891431,
+"lng": 3.2772598,
+"rating": 0,
+"votes": 0,
+"claimed": true
+},
+{
+"cid": "17500990015186601833",
+"title": "Es Forallons",
+"cats": [
+"comprar",
+"moda-y-complementos"
+],
+"gcat": "Clothing store",
+"address": "Carrer des Call, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.2884992,
+"lng": 3.277011,
+"rating": 5,
+"votes": 4,
+"claimed": false
+},
+{
+"cid": "17216910890757809699",
+"title": "Umma",
+"cats": [
+"comprar",
+"moda-y-complementos"
+],
+"gcat": "Clothing store",
+"address": "Carrer Curós, 10, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.288125099999995,
+"lng": 3.2763431,
+"rating": 0,
+"votes": 0,
+"claimed": false
+},
+{
+"cid": "18265062611830849478",
+"title": "Casa Aniol",
+"cats": [
+"comer-y-beber",
+"restaurantes"
+],
+"gcat": "Restaurant",
+"address": "Carrer Miquel Rosset, 16, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.290036,
+"lng": 3.2782497,
+"rating": 0,
+"votes": 0,
+"claimed": false
+},
+{
+"cid": "17991006514273275060",
+"title": "Nixtamal Cadaqués",
+"cats": [
+"comer-y-beber",
+"internacional"
+],
+"gcat": "Mexican restaurant",
+"address": "Carrer de ses Hortes, 3, 17488 Cadaqués, Girona",
+"phone": "+34621220248",
+"website": "",
+"lat": 42.2889945,
+"lng": 3.2747251,
+"rating": 3.7,
+"votes": 20,
+"claimed": true
+},
+{
+"cid": "6390151510537669121",
+"title": "Restaurant Sa Freu",
+"cats": [
+"comer-y-beber",
+"tapas-y-vermut"
+],
+"gcat": "Tapas bar",
+"address": "Carretera de Cap de Creus, s/n, 17488 Cadaqués, Girona",
+"phone": "+34619672710",
+"website": "http://restaurantbarsafreu.webador.es/",
+"lat": 42.3187977,
+"lng": 3.3157884,
+"rating": 4.2,
+"votes": 758,
+"claimed": false
+},
+{
+"cid": "16092679050174707437",
+"title": "Hotel Can Pepín",
+"cats": [
+"dormir",
+"hoteles"
+],
+"gcat": "Hotel",
+"address": "Carrer Miquel Rosset, 23, 17488 Cadaqués, Girona",
+"phone": "+34623285284",
+"website": "https://hotelcanpepincadaques.com/",
+"lat": 42.2905809,
+"lng": 3.2782017,
+"rating": 3.7,
+"votes": 297,
+"claimed": false
+},
+{
+"cid": "964528194993131950",
+"title": "Restaurant Cap de Creus",
+"cats": [
+"comer-y-beber",
+"restaurantes"
+],
+"gcat": "Restaurant",
+"address": "Paratge Cap de Creus, s/n, 17488 Cadaqués, Girona",
+"phone": "+34972199005",
+"website": "http://www.restaurantcapdecreus.com/",
+"lat": 42.3188369,
+"lng": 3.3150183,
+"rating": 4,
+"votes": 4467,
+"claimed": false
+},
+{
+"cid": "3153763795458931988",
+"title": "Apartaments Cap de Creus",
+"cats": [
+"dormir",
+"apartamentos-turisticos"
+],
+"gcat": "Holiday apartment rental",
+"address": "Carretera de Cap de Creus, s/n, 17488 Cadaqués, Girona",
+"phone": "+34630007105",
+"website": "https://restaurantcapdecreus.com/apartaments/",
+"lat": 42.3188454,
+"lng": 3.3145399,
+"rating": 4.4,
+"votes": 7,
+"claimed": false
+},
+{
+"cid": "18248458619744010060",
+"title": "Gelateria Ca L'Ivo",
+"cats": [
+"comer-y-beber",
+"heladerias"
+],
+"gcat": "Ice cream shop",
+"address": "Plaça del Passeig, 1, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.2890201,
+"lng": 3.2779323,
+"rating": 4,
+"votes": 8,
+"claimed": false
+},
+{
+"cid": "13656733953574949931",
+"title": "Casa Montalbán",
+"cats": [
+"comprar",
+"moda-y-complementos"
+],
+"gcat": "Clothing store",
+"address": "Carrer Vigilant, 17488 Cadaqués, Girona",
+"phone": "",
+"website": "",
+"lat": 42.28868,
+"lng": 3.2771116,
+"rating": 0,
+"votes": 0,
+"claimed": false
+},
+{
+"cid": "11062201184921291517",
+"title": "Galeria Iturria",
+"cats": [
+"comprar",
+"galerias-de-arte"
+],
+"gcat": "Art gallery",
+"address": "Carrer Unió, 14, 17488 Cadaqués, Girona",
+"phone": "+34627922898",
+"website": "http://www.galeriaiturria.com/",
+"lat": 42.2891384,
+"lng": 3.2759413,
+"rating": 4.9,
+"votes": 13,
+"claimed": true
+},
+{
+"cid": "8171271187075207775",
+"title": "Apartaments Cadaqués",
+"cats": [
+"dormir",
+"apartamentos-turisticos"
+],
+"gcat": "Holiday apartment rental",
+"address": "Carrer Curós, 2, 17488 Cadaqués, Girona",
+"phone": "+34679977744",
+"website": "",
+"lat": 42.28793,
+"lng": 3.2766375,
+"rating": 0,
+"votes": 0,
+"claimed": false
 }
 ]
