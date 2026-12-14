@@ -208,6 +208,7 @@ add_action('wp_head', function () {
 .cqm-tl li{padding:0 0 12px 18px;position:relative}.cqm-tl li::before{content:"";position:absolute;left:-8px;top:6px;width:13px;height:13px;border-radius:50%;background:#0b5d7a;border:2px solid #fff}
 .cqm-tl b{display:inline-block;min-width:78px;color:#0b5d7a}
 .cqm-quick{border-left:5px solid var(--eiv-ocre,#c8963e)}
+.cqm-box .hidden-fields-container{display:none!important}
 </style>
 <?php }, 20);
 
@@ -274,13 +275,13 @@ function cqs_m_gmaps($ll) { return 'https://www.google.com/maps/dir/?api=1&desti
 
 /* Dónde aparcar: tabla comparativa */
 function cqs_m_parking() {
-    $t = cqs_m_t(['es' => ['Compara los aparcamientos', 'Elige según adónde vas. Tiempos a pie aproximados, calculados sobre el mapa.', 'Aparcamiento', 'Mejor para', 'A pie al casco antiguo', 'A pie a la Casa-Museu Dalí', 'Tarifa', 'Navegar', 'Cómo llegar ↗',
+    $t = cqs_m_t(['es' => ['Compara los aparcamientos', 'Elige según adónde vas. Tiempos a pie aproximados, calculados sobre el mapa.', 'Aparcamiento', 'Mejor para', 'A pie al casco antiguo', 'A pie a la Casa-Museu Dalí', 'Tarifa', 'Navegar', 'Google Maps ↗',
                    'Tarifas y plazas cambian por temporada. Confírmalas en el lugar o con el Ayuntamiento (972 25 80 00): ', 'Consulta la tarifa en el lugar'],
-          'ca' => ['Compara els aparcaments', 'Tria segons on vas. Temps a peu aproximats, calculats sobre el mapa.', 'Aparcament', 'Millor per a', 'A peu al nucli antic', 'A peu a la Casa-Museu Dalí', 'Tarifa', 'Navegar', 'Com arribar-hi ↗',
+          'ca' => ['Compara els aparcaments', 'Tria segons on vas. Temps a peu aproximats, calculats sobre el mapa.', 'Aparcament', 'Millor per a', 'A peu al nucli antic', 'A peu a la Casa-Museu Dalí', 'Tarifa', 'Navegar', 'Google Maps ↗',
                    'Les tarifes i places canvien per temporada. Confirma-les al lloc o amb l’Ajuntament (972 25 80 00): ', 'Consulta la tarifa al lloc'],
-          'en' => ['Compare the car parks', 'Choose by where you are heading. Approximate walking times, measured on the map.', 'Car park', 'Best for', 'Walk to the old town', 'Walk to the Dalí House', 'Price', 'Navigate', 'Directions ↗',
+          'en' => ['Compare the car parks', 'Choose by where you are heading. Approximate walking times, measured on the map.', 'Car park', 'Best for', 'Walk to the old town', 'Walk to the Dalí House', 'Price', 'Navigate', 'Google Maps ↗',
                    'Prices and spaces change with the season. Check on site or with the Town Council (+34 972 25 80 00): ', 'Check the price on site'],
-          'fr' => ['Comparez les parkings', 'Choisissez selon votre destination. Temps à pied approximatifs, mesurés sur la carte.', 'Parking', 'Idéal pour', 'À pied jusqu’au vieux village', 'À pied jusqu’à la Maison Dalí', 'Tarif', 'Itinéraire', 'Itinéraire ↗',
+          'fr' => ['Comparez les parkings', 'Choisissez selon votre destination. Temps à pied approximatifs, mesurés sur la carte.', 'Parking', 'Idéal pour', 'À pied jusqu’au vieux village', 'À pied jusqu’à la Maison Dalí', 'Tarif', 'Itinéraire', 'Google Maps ↗',
                    'Les tarifs et les places changent selon la saison. Vérifiez sur place ou auprès de la mairie (+34 972 25 80 00) : ', 'Tarif affiché sur place']]);
     $best = [
         'portes' => ['es' => 'Visitar el Paratge de Tudela y las calas del Cap de Creus. Está en el cabo, no en el pueblo; acceso en coche regulado en verano', 'ca' => 'Visitar el Paratge de Tudela i les cales del Cap de Creus. És al cap, no al poble; accés amb cotxe regulat a l’estiu', 'en' => 'Visiting the Tudela area and the coves of Cap de Creus. It is out on the cape, not in town; car access is restricted in summer', 'fr' => 'Visiter le site de Tudela et les criques du cap de Creus. Il est sur le cap, pas au village ; accès en voiture réglementé en été'],
@@ -436,7 +437,7 @@ function cqs_m_quick_add() {
                   'ca' => ['Alta ràpida en un minut', 'Deixa’ns el nom del negoci, la categoria i un telèfon o correu. Revisem les dades, creem la fitxa gratis i t’avisem per completar horari, fotos i serveis. Si prefereixes fer-ho tot ara, fes servir el formulari complet de sota.'],
                   'en' => ['Quick sign-up in one minute', 'Give us the business name, category and a phone number or email. We check the details, create the free listing and get in touch to add opening hours, photos and services. If you would rather do it all now, use the full form below.'],
                   'fr' => ['Inscription rapide en une minute', 'Indiquez le nom du commerce, la catégorie et un téléphone ou un e-mail. Nous vérifions, créons la fiche gratuite et vous recontactons pour compléter horaires, photos et services. Pour tout remplir maintenant, utilisez le formulaire complet ci-dessous.']]);
-    return cqs_m_band('<div class="cqm-box cqm-quick" id="alta-rapida"><h2 class="wp-block-heading ssi-h2">'.cqs_m_e($t[0]).'</h2><p>'.cqs_m_e($t[1]).'</p>'.do_shortcode('[contact-form-7 id="'.$id.'"]').'</div>');
+    return cqs_m_band('<div class="cqm-box cqm-quick" id="alta-rapida"><h2 class="wp-block-heading ssi-h2">'.cqs_m_e($t[0]).'</h2><p>'.cqs_m_e($t[1]).'</p>'.str_replace('&#8212;Please choose an option&#8212;', cqs_m_t(['es' => 'Elige una categoría', 'ca' => 'Tria una categoria', 'en' => 'Choose a category', 'fr' => 'Choisissez une catégorie']), do_shortcode('[contact-form-7 id="'.$id.'"]')).'</div>');
 }
 // Formularios de alta rápida (uno por idioma), creados una vez
 add_action('wp_loaded', function () {
