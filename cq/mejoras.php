@@ -739,6 +739,15 @@ add_action('template_redirect', function () {
     });
 }, 5);
 
+/* Francés: el bloque común de Guias.ai lo añade otro plugin en inglés después de este filtro; se traduce en el navegador */
+add_action('wp_footer', function () {
+    if (!cqs_m_on() || cqs_m_l() !== 'fr') return;
+    $t = ['For businesses' => 'Pour les entreprises', 'This guide is part of Guias.ai' => 'Ce guide fait partie de Guias.ai',
+          'Independent local guides and digital services for businesses.' => 'Des guides locaux indépendants et des services numériques pour les entreprises.',
+          'Services for businesses' => 'Services aux entreprises', 'Other guides in the network' => 'Autres guides du réseau'];
+    echo '<script>(function(){var t='.wp_json_encode($t).';function f(){document.querySelectorAll(".gai-biz-btn,.gai-net h2,.gai-net p,.gai-net .gai-btn,.gai-net .gai-k").forEach(function(e){var k=e.textContent.trim();if(t[k])e.textContent=t[k];});}if(document.readyState!="loading")f();else document.addEventListener("DOMContentLoaded",f);})();</script>';
+}, 99);
+
 /* ---------- 10. Ampliación del directorio (dic. 2026): nuevas fichas de Google en data/google.json ---------- */
 add_action('init', function () {
     if (get_option('cqs_m_fichas') === 'g3' || wp_next_scheduled('cqs_m_fichas_run')) return;
