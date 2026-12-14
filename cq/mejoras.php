@@ -719,6 +719,15 @@ add_action('template_redirect', function () {
                 $h = substr($h, 0, $a).$hd.substr($h, $b);
             }
         }
+        if (cqs_m_l() === 'fr') { // el bloque común de Guias.ai sale en inglés en la versión francesa
+            $h = strtr($h, [
+                '>For businesses</a>' => '>Pour les entreprises</a>',
+                '>This guide is part of Guias.ai</h2>' => '>Ce guide fait partie de Guias.ai</h2>',
+                '>Independent local guides and digital services for businesses.</p>' => '>Des guides locaux indépendants et des services numériques pour les entreprises.</p>',
+                '>Services for businesses</a>' => '>Services aux entreprises</a>',
+                '>Other guides in the network</span>' => '>Autres guides du réseau</span>',
+            ]);
+        }
         $mf = cqs_m_t(['es' => 'Más filtros', 'ca' => 'Més filtres', 'en' => 'More filters', 'fr' => 'Plus de filtres']);
         $h = preg_replace('#(directorist-search-modal__contents__title">\s*)More Filters#', '${1}'.$mf, $h);
         $h = preg_replace('#(directorist-listing-card-address">(?:(?!</li>).)*?),\s*Spain(\s*</li>)#s', '$1$2', $h);
