@@ -526,7 +526,7 @@ function cqs_m_new_pages() {
             'barrios' => ['es' => ['barrios', 'Barrios de Cadaqués'], 'ca' => ['barris', 'Barris de Cadaqués'], 'en' => ['neighbourhoods', 'Neighbourhoods of Cadaqués'], 'fr' => ['quartiers', 'Quartiers de Cadaqués']]];
 }
 add_action('wp_loaded', function () {
-    $v = 'n4'.(CQS_M_LIVE ? 'L' : ''); if (get_option('cqs_m_pages') === $v || get_transient('cqs_m_pages_lock') || !function_exists('pll_set_post_language')) return;
+    $v = 'n5'.(CQS_M_LIVE ? 'L' : ''); if (get_option('cqs_m_pages') === $v || get_transient('cqs_m_pages_lock') || !function_exists('pll_set_post_language')) return;
     set_transient('cqs_m_pages_lock', 1, 120);
     $tpl = get_posts(['post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 1, 'lang' => '', 'suppress_filters' => true, 'meta_query' => [['key' => '_cqs_key', 'value' => 'parking:es']]]);
     $meta = $tpl ? get_post_meta($tpl[0]->ID) : [];
@@ -709,6 +709,16 @@ add_action('template_redirect', function () {
     ob_start(function ($h) {
         if (stripos($h, '<html') === false) return $h;
         $h = str_replace('class="gai-btn" href="https://guias.ai/es/?origen=cadaques.si"', 'class="gai-btn" href="https://guias.ai/es/servicios/?origen=cadaques.si"', $h);
+        // Menú principal: «Historia» antes de «Info práctica»
+        $hu = cqs_m_url('history');
+        if ($hu && ($a = strpos($h, '<header')) !== false && ($b = strpos($h, '</header>', $a)) !== false) {
+            $hd = substr($h, $a, $b - $a);
+            if (strpos($hd, 'href="'.$hu.'"') === false && preg_match_all('#<li id="menu-item-\d+" class="menu-item[^"]*"><a href="[^"]*">[^<]*</a></li>#', $hd, $mm, PREG_OFFSET_CAPTURE) && count($mm[0]) >= 3) {
+                $last = end($mm[0]); $li = '<li class="menu-item menu-item-cqhist"><a href="'.esc_url($hu).'">'.esc_html(cqs_m_t(['es' => 'Historia', 'ca' => 'Història', 'en' => 'History', 'fr' => 'Histoire'])).'</a></li>';
+                $hd = substr($hd, 0, $last[1]).$li.substr($hd, $last[1]);
+                $h = substr($h, 0, $a).$hd.substr($h, $b);
+            }
+        }
         $mf = cqs_m_t(['es' => 'Más filtros', 'ca' => 'Més filtres', 'en' => 'More filters', 'fr' => 'Plus de filtres']);
         $h = preg_replace('#(directorist-search-modal__contents__title">\s*)More Filters#', '${1}'.$mf, $h);
         $h = preg_replace('#(directorist-listing-card-address">(?:(?!</li>).)*?),\s*Spain(\s*</li>)#s', '$1$2', $h);
