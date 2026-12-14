@@ -111,7 +111,7 @@ function cqs_m_ph_rows($html) {
 function cqs_m_ph_pick($rows) {
     foreach (['CADAQU', 'ROSES'] as $town) {
         $f = array_values(array_filter($rows, fn($r) => stripos(remove_accents($r['town']), remove_accents($town)) === 0));
-        if ($f) { $r = $f[0]; return [ucwords(mb_strtolower($r['name'])), $r['addr'], $r['tel'], $r['hours'], ucwords(mb_strtolower($r['town']))]; }
+        if ($f) { $r = $f[0]; $tw = ucwords(mb_strtolower($r['town'])); if (stripos($tw, 'Cadaq') === 0) $tw = 'Cadaqués'; return [ucwords(mb_strtolower($r['name'])), $r['addr'], $r['tel'], $r['hours'], $tw]; }
     }
     return null;
 }
@@ -526,7 +526,7 @@ function cqs_m_new_pages() {
             'barrios' => ['es' => ['barrios', 'Barrios de Cadaqués'], 'ca' => ['barris', 'Barris de Cadaqués'], 'en' => ['neighbourhoods', 'Neighbourhoods of Cadaqués'], 'fr' => ['quartiers', 'Quartiers de Cadaqués']]];
 }
 add_action('wp_loaded', function () {
-    $v = 'n3'.(CQS_M_LIVE ? 'L' : ''); if (get_option('cqs_m_pages') === $v || get_transient('cqs_m_pages_lock') || !function_exists('pll_set_post_language')) return;
+    $v = 'n4'.(CQS_M_LIVE ? 'L' : ''); if (get_option('cqs_m_pages') === $v || get_transient('cqs_m_pages_lock') || !function_exists('pll_set_post_language')) return;
     set_transient('cqs_m_pages_lock', 1, 120);
     $tpl = get_posts(['post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 1, 'lang' => '', 'suppress_filters' => true, 'meta_query' => [['key' => '_cqs_key', 'value' => 'parking:es']]]);
     $meta = $tpl ? get_post_meta($tpl[0]->ID) : [];
@@ -709,6 +709,8 @@ add_action('template_redirect', function () {
     ob_start(function ($h) {
         if (stripos($h, '<html') === false) return $h;
         $h = str_replace('class="gai-btn" href="https://guias.ai/es/?origen=cadaques.si"', 'class="gai-btn" href="https://guias.ai/es/servicios/?origen=cadaques.si"', $h);
+        $mf = cqs_m_t(['es' => 'Más filtros', 'ca' => 'Més filtres', 'en' => 'More filters', 'fr' => 'Plus de filtres']);
+        $h = preg_replace('#(directorist-search-modal__contents__title">\s*)More Filters#', '${1}'.$mf, $h);
         $h = preg_replace('#(directorist-listing-card-address">(?:(?!</li>).)*?),\s*Spain(\s*</li>)#s', '$1$2', $h);
         if (cqs_m_prev()) // vista previa: los enlaces internos conservan el parámetro para poder navegar
             $h = preg_replace_callback('#href="(https://cadaques\.si/(?!wp-content|wp-json|wp-admin|feed)[^"\#?]*)(\?[^"\#]*)?(\#[^"]*)?"#', function ($m) {
