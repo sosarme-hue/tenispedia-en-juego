@@ -4,8 +4,9 @@ if (!defined('ABSPATH')) exit;
    Mientras CQS_M_LIVE sea false, todo lo nuevo solo se ve en vista previa: cualquier URL con ?cqprev=vista-dic26
    (sin caché). Para publicarlo, CQS_M_LIVE = true. Las páginas nuevas se crean como borrador y se publican entonces. */
 
-if (!defined('CQS_M_LIVE')) define('CQS_M_LIVE', false);
+if (!defined('CQS_M_LIVE')) define('CQS_M_LIVE', true);
 define('CQS_M_TOKEN', 'vista-dic26');
+require_once __DIR__.'/historia.php';
 
 function cqs_m_prev() { return isset($_GET['cqprev']) && $_GET['cqprev'] === CQS_M_TOKEN; }
 function cqs_m_on() { return CQS_M_LIVE || cqs_m_prev(); }
@@ -207,6 +208,18 @@ add_action('wp_head', function () {
 .cqm-tl{list-style:none;margin:10px 0;padding:0;border-left:3px solid #CFE3F2}
 .cqm-tl li{padding:0 0 12px 18px;position:relative}.cqm-tl li::before{content:"";position:absolute;left:-8px;top:6px;width:13px;height:13px;border-radius:50%;background:#0b5d7a;border:2px solid #fff}
 .cqm-tl b{display:inline-block;min-width:78px;color:#0b5d7a}
+.cqh-ch{display:grid;gap:18px;margin-top:16px}
+.cqh-chap{position:relative;background:#fff;border:1px solid #E3EEF6;border-radius:14px;padding:18px 20px 14px 64px}
+.cqh-chap h3{margin:.1rem 0 .5rem;font-size:1.15rem}.cqh-chap p{margin:.4rem 0;line-height:1.6}
+.cqh-n{position:absolute;left:18px;top:18px;width:32px;height:32px;border-radius:50%;background:#0b5d7a;color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cqh-pp{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin:16px 0}
+.cqh-pp--mini{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.cqh-p{display:flex;gap:14px;background:#fff;border:1px solid #E3EEF6;border-radius:14px;padding:16px}
+.cqh-p h3{margin:0 0 .2rem;font-size:1.05rem}.cqh-p p{margin:.3rem 0;font-size:.95rem;line-height:1.55}
+.cqh-meta{color:#4a5a66;font-size:.88rem!important}
+.cqh-ini{flex:0 0 46px;height:46px;border-radius:50%;background:#E8F2F9;color:#0b5d7a;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cqh-tag{display:inline-block;background:#F3EBDD;color:#7a5a1e;border-radius:10px;padding:0 8px;font-size:.8rem}.cqh-tag--b{background:#DDF0E6;color:#1d6b43}
+@media(max-width:600px){.cqh-chap{padding-left:20px}.cqh-n{position:static;margin-bottom:6px}}
 .cqm-quick{border-left:5px solid var(--eiv-ocre,#c8963e)}
 .cqm-box .hidden-fields-container{display:none!important}
 </style>
@@ -234,7 +247,8 @@ add_filter('the_content', function ($c) {
         case 'capcreus': return cqs_m_after_head($c, cqs_m_capcreus());
         case 'beaches': return cqs_m_beaches($c);
         case 'visit': return cqs_m_after_head($c, cqs_m_visit_promo());
-        case 'history': return cqs_m_before_voice($c, cqs_m_history());
+        case 'history': return cqs_m_before_voice(cqs_h_replace_intro($c), cqs_m_history().cqs_h_people_teaser());
+        case 'pers': return cqs_h_people_page();
         case 'health': return cqs_m_after_head($c, cqs_m_guardia_box());
         case 'add': return cqs_m_after_head($c, cqs_m_quick_add());
         case 'dayplan': return cqs_m_dayplan();
@@ -480,10 +494,11 @@ function cqs_m_guardia_box() {
 /* ---------- 8. Páginas nuevas: «Cadaqués en un día» y «Barrios» ---------- */
 function cqs_m_new_pages() {
     return ['dayplan' => ['es' => ['cadaques-en-un-dia', 'Cadaqués en un día'], 'ca' => ['cadaques-en-un-dia-ca', 'Cadaqués en un dia'], 'en' => ['cadaques-in-a-day', 'Cadaqués in a day'], 'fr' => ['cadaques-en-une-journee', 'Cadaqués en une journée']],
+            'pers' => ['es' => ['personajes', 'Personajes de Cadaqués'], 'ca' => ['personatges', 'Personatges de Cadaqués'], 'en' => ['famous-people', 'People of Cadaqués'], 'fr' => ['personnages', 'Personnages de Cadaqués']],
             'barrios' => ['es' => ['barrios', 'Barrios de Cadaqués'], 'ca' => ['barris', 'Barris de Cadaqués'], 'en' => ['neighbourhoods', 'Neighbourhoods of Cadaqués'], 'fr' => ['quartiers', 'Quartiers de Cadaqués']]];
 }
 add_action('wp_loaded', function () {
-    $v = 'n1'.(CQS_M_LIVE ? 'L' : ''); if (get_option('cqs_m_pages') === $v || get_transient('cqs_m_pages_lock') || !function_exists('pll_set_post_language')) return;
+    $v = 'n2'.(CQS_M_LIVE ? 'L' : ''); if (get_option('cqs_m_pages') === $v || get_transient('cqs_m_pages_lock') || !function_exists('pll_set_post_language')) return;
     set_transient('cqs_m_pages_lock', 1, 120);
     $tpl = get_posts(['post_type' => 'page', 'post_status' => 'publish', 'numberposts' => 1, 'lang' => '', 'suppress_filters' => true, 'meta_query' => [['key' => '_cqs_key', 'value' => 'parking:es']]]);
     $meta = $tpl ? get_post_meta($tpl[0]->ID) : [];
@@ -509,16 +524,16 @@ add_action('wp_loaded', function () {
 // Mismo diseño que las demás páginas de la guía (sin el título del tema encima)
 add_filter('option_ssi_page_ids', function ($v) {
     if (!cqs_m_on() || !is_array($v)) return $v;
-    foreach (['dayplan', 'barrios'] as $k) { $x = get_posts(['post_type' => 'page', 'post_status' => ['publish', 'draft'], 'numberposts' => 1, 'fields' => 'ids', 'lang' => '', 'suppress_filters' => true, 'meta_query' => [['key' => '_cqs_key', 'value' => $k.':es']]]); if ($x) $v['m_'.$k] = (int)$x[0]; }
+    foreach (['dayplan', 'barrios', 'pers'] as $k) { $x = get_posts(['post_type' => 'page', 'post_status' => ['publish', 'draft'], 'numberposts' => 1, 'fields' => 'ids', 'lang' => '', 'suppress_filters' => true, 'meta_query' => [['key' => '_cqs_key', 'value' => $k.':es']]]); if ($x) $v['m_'.$k] = (int)$x[0]; }
     return $v;
 });
-add_filter('body_class', function ($c) { if (cqs_m_on() && is_page() && in_array(cqs_m_key()[0], ['dayplan', 'barrios'], true)) { $c[] = 'ssi-front'; $c[] = 'content-title-style-hide'; $c = array_diff($c, ['content-title-style-above']); } return $c; }, 99);
-add_action('wp_head', function () { if (cqs_m_on() && is_page() && in_array(cqs_m_key()[0], ['dayplan', 'barrios'], true)) echo '<style>.entry-hero,.page-title,.entry-header{display:none!important}</style>'; }, 30);
+add_filter('body_class', function ($c) { if (cqs_m_on() && is_page() && in_array(cqs_m_key()[0], ['dayplan', 'barrios', 'pers'], true)) { $c[] = 'ssi-front'; $c[] = 'content-title-style-hide'; $c = array_diff($c, ['content-title-style-above']); } return $c; }, 99);
+add_action('wp_head', function () { if (cqs_m_on() && is_page() && in_array(cqs_m_key()[0], ['dayplan', 'barrios', 'pers'], true)) echo '<style>.entry-hero,.page-title,.entry-header{display:none!important}</style>'; }, 30);
 // Vista previa de las páginas en borrador
 add_filter('posts_results', function ($posts, $q) {
     if (!cqs_m_prev() || !$q->is_main_query() || count($posts) !== 1) return $posts;
     $k = (string)get_post_meta($posts[0]->ID, '_cqs_key', true);
-    if ($posts[0]->post_status === 'draft' && preg_match('/^(dayplan|barrios):/', $k)) $posts[0]->post_status = 'publish';
+    if ($posts[0]->post_status === 'draft' && preg_match('/^(dayplan|barrios|pers):/', $k)) $posts[0]->post_status = 'publish';
     return $posts;
 }, 10, 2);
 add_filter('wp_robots', function ($r) { if (cqs_m_prev()) $r['noindex'] = true; return $r; });
