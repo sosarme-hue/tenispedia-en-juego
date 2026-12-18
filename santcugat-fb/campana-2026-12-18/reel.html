@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+@font-face{font-family:BG;src:url(bricolage-grotesque-latin.woff2) format('woff2');font-weight:200 800}
+@font-face{font-family:FT;src:url(figtree-latin.woff2) format('woff2');font-weight:300 900}
+html,body{margin:0;background:#111}
+canvas{display:block}
+</style></head><body>
+<canvas id="c"></canvas>
+<script>
+const P=new URLSearchParams(location.search);
+const W=1080,H=+(P.get('h')||1920);
+const DUR=24;
+const c=document.getElementById('c');c.width=W;c.height=H;
+const x=c.getContext('2d');
+const C={sea:'#8A1538',seaD:'#5E0E25',ink:'#2A2420',sun:'#E2A93B',soft:'#F6F2EC',line:'#E6DED3',mute:'#5E554C',body:'#4A423A',green:'#3F6B4A',teal:'#2F5D6B'};
+const S=H/1920; // vertical scale factor for layout
+const CY=H>1500?H*0.46:H*0.5; // visual centre (above reel UI at bottom)
+// ---------- icons (stroke SVGs) ----------
+const ICON={
+ fork:'<path d="M7 2v8a2 2 0 0 0 2 2v10M11 2v8a2 2 0 0 1-2 2M7 2v6M11 2v6M9 2v6"/><path d="M17 22V2c-2 1-3 3.5-3 7v4h3"/>',
+ bed:'<path d="M2 20V6M2 16h20v4M22 16v-5a3 3 0 0 0-3-3h-8v8"/><circle cx="6.5" cy="11" r="2"/>',
+ cross:'<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>',
+ train:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2 0M8 17l-2 4M16 17l2 4"/><circle cx="9" cy="14" r=".6"/><circle cx="15" cy="14" r=".6"/>',
+ tree:'<path d="M12 22v-6"/><path d="M12 2 6 10h3l-4 6h14l-4-6h3z"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 15h2M12 15h2M16 15h0"/>',
+ bag:'<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ pin:'<path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+ park:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M10 17V7h3a3 3 0 0 1 0 6h-3"/>',
+ church:'<path d="M12 2v4M10 4h4"/><path d="M6 22V11l6-5 6 5v11"/><path d="M10 22v-4a2 2 0 0 1 4 0v4"/><path d="M3 22h18"/>',
+ music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+ check:'<path d="M4 12l5 5L20 6"/>'
+};
+const IMG={};
+function svgImg(name,color,sw){
+ const k=name+color+sw; if(IMG[k])return IMG[k];
+ const s=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${sw||1.9}" stroke-linecap="round" stroke-linejoin="round">${ICON[name]}</svg>`;
+ const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s);IMG[k]=im;return im;
+}
+const PH={};function ph(n){if(!PH[n]){const im=new Image();im.src='ph/'+n+'.jpg';PH[n]=im;}return PH[n];}
+const FMT=H>1500?'fullV_':'fullF_';
+const logo=new Image();logo.src='icono.png';
+// ---------- helpers ----------
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ease=t=>1-Math.pow(1-clamp(t),3);
+const easeIO=t=>{t=clamp(t);return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2};
+function rr(X,Y,w,h,r){x.beginPath();x.roundRect(X,Y,w,h,r);}
+function font(w,size,fam){x.font=`${w} ${size}px ${fam||'BG'}`;}
+function textC(str,X,Y,col){x.fillStyle=col;x.textAlign='center';x.textBaseline='alphabetic';x.fillText(str,X,Y);}
+// multi-colour line: parts=[[text,color],...]
+function lineC(parts,X,Y){let tw=0;for(const p of parts)tw+=x.measureText(p[0]).width;let px=X-tw/2;x.textAlign='left';for(const p of parts){x.fillStyle=p[1];x.fillText(p[0],px,Y);px+=x.measureText(p[0]).width;}}
+function shadow(b,oy,a){x.shadowColor=`rgba(42,36,32,${a})`;x.shadowBlur=b;x.shadowOffsetY=oy;}
+function noShadow(){x.shadowColor='transparent';x.shadowBlur=0;x.shadowOffsetY=0;}
+function tile(X,Y,sz,name,col,rot,alpha){
+ x.save();x.globalAlpha=alpha;x.translate(X,Y);x.rotate(rot);
+ shadow(30,12,.22);x.fillStyle='#fff';rr(-sz/2-8,-sz/2-8,sz+16,sz+16,sz*.16+6);x.fill();noShadow();
+ x.save();rr(-sz/2,-sz/2,sz,sz,sz*.16);x.clip();x.drawImage(ph('tile_'+name),-sz/2,-sz/2,sz,sz);x.restore();
+ x.restore();
+}
+// ---------- background ----------
+let bgCanvas=null;
+function bg(dark){
+ if(!bgCanvas){bgCanvas=document.createElement('canvas');bgCanvas.width=W;bgCanvas.height=H;const b=bgCanvas.getContext('2d');
+  b.fillStyle=C.soft;b.fillRect(0,0,W,H);
+  let g=b.createRadialGradient(W*.15,H*.12,0,W*.15,H*.12,W*.9);g.addColorStop(0,'rgba(226,169,59,.16)');g.addColorStop(1,'rgba(226,169,59,0)');b.fillStyle=g;b.fillRect(0,0,W,H);
+  g=b.createRadialGradient(W*.9,H*.85,0,W*.9,H*.85,W);g.addColorStop(0,'rgba(138,21,56,.10)');g.addColorStop(1,'rgba(138,21,56,0)');b.fillStyle=g;b.fillRect(0,0,W,H);}
+ x.drawImage(bgCanvas,0,0);
+ if(dark>0){x.globalAlpha=dark;x.fillStyle=C.ink;x.fillRect(0,0,W,H);
+  const g=x.createRadialGradient(W*.5,CY,0,W*.5,CY,W*.9);g.addColorStop(0,'rgba(138,21,56,.35)');g.addColorStop(1,'rgba(138,21,56,0)');x.fillStyle=g;x.fillRect(0,0,W,H);x.globalAlpha=1;}
+}
+// floating tiles layout (fractions of W/H)
+const FLOAT=[
+ [.12,.17,170,'claustre'],[.87,.13,150,'navidad'],[.91,.30,140,'estany'],[.08,.32,140,'fgc'],
+ [.15,.75,170,'mercat'],[.86,.71,180,'gitanes'],[.62,.85,150,'celler'],[.42,.07,130,'octavia'],[.32,.89,140,'parc']
+];
+function floats(t,alpha,spread){
+ FLOAT.forEach((f,i)=>{
+  const ph=i*1.7;const dx=Math.sin(t*.6+ph)*14, dy=Math.cos(t*.5+ph)*18;
+  const sx=W*.5+(f[0]*W-W*.5)*spread, sy=CY+(f[1]*H-H*.46)*spread;
+  tile(sx+dx,sy+dy,f[2]*Math.min(1,.9+S*.1),f[3],f[4],Math.sin(t*.4+ph)*.12,alpha);
+ });
+}
+function full(name,l,dur,dir){
+ const im=ph(FMT+name);const z=1-(1-W/im.width)*clamp(l/dur);const w=im.width*z,h=im.height*z;
+ const ox=(W-w)/2+(dir||0)*(w-W)/2*(1-clamp(l/dur)), oy=(H-h)/2;
+ x.drawImage(im,ox,oy,w,h);
+}
+function shade2(y0,y1,a0,a1){const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,`rgba(20,14,12,${a0})`);g.addColorStop(1,`rgba(20,14,12,${a1})`);x.fillStyle=g;x.fillRect(0,Math.min(y0,y1),W,Math.abs(y1-y0));}
+function textS(str,X,Y,col){x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=18;x.shadowOffsetY=3;textC(str,X,Y,col);x.restore();}
+function wordmark(X,Y,size){font(700,size);lineC([['Sant Cugat ',C.ink],['Sí',C.sea]],X,Y);}
+// ---------- scenes ----------
+const SC=[
+ {a:0,b:3.4,f:scIntro},{a:3.4,b:6.4,f:scQuestion},{a:6.4,b:12.0,f:scCards},
+ {a:12.0,b:15.0,f:scCounter},{a:15.0,b:18.0,f:scPhoto},{a:18.0,b:21.0,f:scDark},{a:21.0,b:24,f:scEnd}
+];
+function scIntro(l,a){
+ x.save();x.globalAlpha=a;
+ full('claustre',l,3.8,0);
+ shade2(H*.30,H*.62,0,.78);x.fillStyle='rgba(20,14,12,.78)';x.fillRect(0,H*.62,W,H*.38);shade2(0,H*.18,.40,0);
+ const k=ease((l-.2)/.8);
+ // logo badge
+ const ls=150, ly=H*.60;
+ x.globalAlpha=a*k;shadow(24,8,.3);x.fillStyle='#fff';x.beginPath();x.arc(W/2,ly,ls/2+10,0,7);x.fill();noShadow();
+ x.save();x.beginPath();x.arc(W/2,ly,ls/2+4,0,7);x.clip();x.drawImage(logo,W/2-ls/2,ly-ls/2,ls,ls);x.restore();
+ font(700,58);x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=18;lineC([['Sant Cugat ','#fff'],['Sí',C.sun]],W/2,ly+150);x.restore();
+ x.globalAlpha=a*ease((l-.6)/.8);font(800,92);const y0=ly+270+(1-ease((l-.6)/.8))*30;
+ textS('Toda Sant Cugat',W/2,y0,'#fff');textS('en una guía.',W/2,y0+100,C.sun);
+ x.restore();
+}
+function scQuestion(l,a){
+ x.save();x.globalAlpha=a;
+ full('gitanes',l,3.6,-1);
+ shade2(0,H*.5,.80,0);
+ const ty=H*.17;const k=ease(l/.7);font(800,96);
+ textS('¿Qué hacemos',W/2,ty+(1-k)*30,'#fff');
+ x.globalAlpha=a*ease((l-.25)/.7);
+ x.save();x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=18;lineC([['hoy en ','#fff'],['Sant Cugat?',C.sun]],W/2,ty+108+(1-ease((l-.25)/.7))*30);x.restore();
+ x.globalAlpha=a*ease((l-.8)/.6);
+ font(700,30,'FT');const lt='Ball de Gitanes · Sant Cugat';const lw=x.measureText(lt).width+44;
+ x.fillStyle='rgba(20,14,12,.72)';rr(W/2-lw/2,ty+170,lw,56,28);x.fill();textC(lt,W/2,ty+208,'#fff');
+ x.restore();
+}
+function scCounter(l,a){
+ floats(l+16,a,1.12);
+ x.save();x.globalAlpha=a;
+ const n=Math.round(22*easeIO(l/1.6));
+ font(800,330);textC(String(n),W/2,CY+40,C.ink);
+ x.globalAlpha=a*ease((l-.3)/.6);
+ font(700,34,'FT');const bt='FARMACIAS DE GUARDIA, AL DÍA';const bw=x.measureText(bt).width+64;
+ x.fillStyle=C.sea;rr(W/2-bw/2,CY+90,bw,70,14);x.fill();textC(bt,W/2,CY+137,'#fff');
+ x.globalAlpha=a*ease((l-.7)/.6);font(500,40,'FT');
+ textC('Y además: aparcar, FGC y Rodalies, CAP,',W/2,CY+240,C.mute);
+ textC('teléfonos de urgencias y mapa.',W/2,CY+292,C.mute);
+ x.restore();
+}
+const CARDS=[
+ ['claustre','Visitar','Monestir, claustro y museos',C.sea],
+ ['mercat','Comer y beber','Mercats, tapas y terrazas',C.sun],
+ ['navidad','Agenda','Navidad, conciertos y planes',C.seaD],
+ ['estany','Naturaleza','Collserola, Sant Medir, la Guinardera',C.green],
+ ['celler','Historia','El Celler modernista y el casco antiguo',C.ink],
+ ['fgc','Moverse','FGC, Rodalies, bus y aparcar',C.teal]
+];
+function card(X,Y,w,h,cd,alpha,big){
+ x.save();x.globalAlpha=alpha;
+ shadow(big?50:24,big?22:10,big?.28:.16);
+ x.fillStyle=cd[3];rr(X,Y,w,h,w*.07);x.fill();noShadow();
+ const u=w/520, pad=14*u, phH=h*.70;
+ x.save();rr(X+pad,Y+pad,w-2*pad,phH,w*.055);x.clip();
+ const im=ph('card_'+cd[0]);const s2=Math.max((w-2*pad)/im.width,phH/im.height);const iw=im.width*s2,ih=im.height*s2;
+ x.drawImage(im,X+pad+(w-2*pad-iw)/2,Y+pad+(phH-ih)/2,iw,ih);x.restore();
+ font(700,22*u,'FT');const pw=x.measureText('santcugat.si').width+36*u;
+ x.fillStyle='#fff';rr(X+pad+18*u,Y+pad+18*u,pw,44*u,22*u);x.fill();
+ x.fillStyle=C.ink;x.textAlign='left';x.fillText('santcugat.si',X+pad+36*u,Y+pad+48*u);
+ x.fillStyle='#fff';font(700,50*u);x.fillText(cd[1],X+34*u,Y+phH+pad+78*u);
+ font(500,27*u,'FT');x.fillStyle='rgba(255,255,255,.92)';x.fillText(cd[2],X+34*u,Y+phH+pad+122*u);
+ x.restore();
+}
+function scCards(l,a){
+ x.save();x.globalAlpha=a;
+ const k=ease(l/.6);
+ font(700,28,'FT');const et='UNA GUÍA · TODO EL MUNICIPIO';const ew=x.measureText(et).width+44;
+ const top=H>1500?CY-600:CY-560;
+ x.fillStyle=C.ink;rr(W/2-ew/2,top,ew,58,10);x.fill();textC(et,W/2,top+40,'#fff');
+ font(800,84);textC('Cada plan,',W/2,top+170+(1-k)*30,C.ink);textC('con su página.',W/2,top+262+(1-k)*30,C.sea);
+ x.restore();
+ const step=.82, pos=clamp((l-.7)/step,0,CARDS.length-1);
+ const idx=Math.floor(pos), fr=easeIO(clamp((pos-idx)*1.6)), cur=idx+fr;
+ const cw=H>1500?560:500, ch=H>1500?760:640, cy=top+320;
+ const order=CARDS.map((cd,i)=>({cd,i,d:i-cur})).filter(o=>Math.abs(o.d)<2.2).sort((p,q)=>Math.abs(q.d)-Math.abs(p.d));
+ for(const o of order){
+  const s=1-Math.min(1,Math.abs(o.d))*.24; const w=cw*s,h=ch*s;
+  const cx=W/2+o.d*400; card(cx-w/2,cy+(ch-h)/2,w,h,o.cd,a*clamp(1.6-Math.abs(o.d)*.55),Math.abs(o.d)<.5);
+ }
+}
+function scPhoto(l,a){
+ x.save();x.globalAlpha=a;
+ full('celler',l,3.6,1);
+ shade2(H*.5,H,0,.85);
+ x.globalAlpha=a*ease((l-.2)/.7);
+ font(700,30,'FT');const lt='Celler Cooperatiu · Cèsar Martinell, 1921';const lw=x.measureText(lt).width+44;
+ const by=H*.66;x.fillStyle='rgba(255,255,255,.92)';rr(W/2-lw/2,by,lw,56,28);x.fill();textC(lt,W/2,by+38,C.ink);
+ x.globalAlpha=a*ease((l-.45)/.7);font(800,74);const ty=by+160+(1-ease((l-.45)/.7))*30;
+ textS('Del Monestir a Collserola,',W/2,ty,'#fff');textS('contado por quien lo vive.',W/2,ty+86,C.sun);
+ x.restore();
+}
+function scDark(l,a){
+ x.save();x.globalAlpha=a;
+ const k=ease(l/.6);font(800,104);
+ textC('Gratis.',W/2,CY-300+(1-k)*30,'#fff');
+ x.globalAlpha=a*ease((l-.2)/.6);
+ font(700,58);textC('Sin registro. En castellano,',W/2,CY-200,C.sun);textC('català y English.',W/2,CY-130,C.sun);
+ // list card
+ const rows=['Farmacia de guardia hoy','Dónde aparcar en el centro','Planes para este finde','Teléfonos y urgencias'];
+ const cw=780,rh=104,cx=(W-cw)/2,cy=CY-40;
+ x.globalAlpha=a*ease((l-.4)/.6);
+ x.fillStyle='rgba(255,255,255,.07)';x.strokeStyle='rgba(255,255,255,.18)';x.lineWidth=2;rr(cx,cy,cw,rh*rows.length+40,30);x.fill();x.stroke();
+ rows.forEach((r,i)=>{
+  const ap=ease((l-.6-i*.22)/.4);x.globalAlpha=a*ap;
+  const ry=cy+20+i*rh;
+  font(600,40,'FT');x.textAlign='left';x.fillStyle='#fff';x.fillText(r,cx+44+(1-ap)*20,ry+66);
+  x.fillStyle=C.sun;x.beginPath();x.arc(cx+cw-70,ry+52,28,0,7);x.fill();
+  x.drawImage(svgImg('check',C.ink,3),cx+cw-88,ry+34,36,36);
+  if(i<rows.length-1){x.fillStyle='rgba(255,255,255,.12)';x.fillRect(cx+40,ry+rh,cw-80,2);}
+ });
+ x.restore();
+}
+function scEnd(l,a){
+ floats(l+24,a,1-0.1*ease(l/1));
+ x.save();x.globalAlpha=a;
+ const k=ease(l/.7);
+ const ls=200;shadow(30,12,.18);x.fillStyle='#fff';x.beginPath();x.arc(W/2,CY-290,ls/2+12,0,7);x.fill();noShadow();
+ x.save();x.beginPath();x.arc(W/2,CY-290,ls/2+4,0,7);x.clip();x.drawImage(logo,W/2-ls/2,CY-290-ls/2,ls,ls);x.restore();
+ wordmark(W/2,CY-80+(1-k)*20,78);
+ x.globalAlpha=a*ease((l-.25)/.6);font(500,44,'FT');
+ textC('La guía ciudadana de Sant Cugat',W/2,CY+5,C.mute);
+ // button
+ const bp=ease((l-.55)/.6);x.globalAlpha=a*bp;
+ font(700,48,'FT');const bt='Abrir santcugat.si  →';const bw=x.measureText(bt).width+110,bh=118;
+ const by=CY+70+(1-bp)*30;const pulse=1+Math.sin(Math.max(0,l-1.4)*4)*.025*(l>1.4);
+ x.save();x.translate(W/2,by+bh/2);x.scale(pulse,pulse);
+ shadow(30,14,.3);x.fillStyle=C.sea;rr(-bw/2,-bh/2,bw,bh,bh/2);x.fill();noShadow();
+ textC(bt,0,16,'#fff');x.restore();
+ x.globalAlpha=a*ease((l-.9)/.6);font(500,24,'FT');textC('Fotos: Wikimedia Commons (CC BY-SA) y santcugat.si',W/2,H-60,C.mute);
+ x.restore();
+}
+// ---------- main ----------
+function draw(t){
+ x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';
+ let dark=0;
+ const s5=SC[5];dark=clamp((t-s5.a+.35)/.35)*clamp((s5.b+.35-t)/.35);
+ bg(dark);
+ const FADE=.35;
+ for(const s of SC){
+  if(t<s.a-FADE||t>s.b+FADE)continue;
+  const a=clamp((t-s.a+FADE)/FADE)*clamp((s.b+FADE-t)/FADE);
+  if(s===SC[0]&&t<s.a+.01){}
+  const aa=(s===SC[0])?clamp((s.b+FADE-t)/FADE):(s===SC[SC.length-1]?clamp((t-s.a+FADE)/FADE):a);
+  if(aa<=0)continue;
+  s.f(Math.max(0,t-s.a),aa);
+ }
+ // progress bar
+ x.globalAlpha=1;x.fillStyle=dark>.5?'rgba(255,255,255,.15)':'rgba(42,36,32,.08)';x.fillRect(0,H-10,W,10);
+ x.fillStyle=dark>.5?C.sun:C.sea;x.fillRect(0,H-10,W*clamp(t/DUR),10);
+}
+window.DUR=DUR;window.draw=draw;
+window.ready=Promise.all([document.fonts.load('800 50px BG'),document.fonts.load('700 50px BG'),document.fonts.load('500 30px FT'),document.fonts.load('700 30px FT'),document.fonts.load('600 30px FT'),
+ new Promise(r=>logo.complete?r():logo.onload=r)]).then(()=>{
+ // preload icons
+ const ims=[];for(const f of FLOAT)ims.push(ph('tile_'+f[3]));for(const cd of CARDS)ims.push(ph('card_'+cd[0]));for(const n of ['claustre','gitanes','celler'])ims.push(ph(FMT+n));ims.push(svgImg('check',C.ink,3));
+ return Promise.all(ims.map(im=>im.complete?1:new Promise(r=>im.onload=r)));
+});
+if(!P.get('render')){ready.then(()=>{const t0=performance.now();(function loop(){draw(((performance.now()-t0)/1000)%DUR);requestAnimationFrame(loop)})()});}
+</script></body></html>
